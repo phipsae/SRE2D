@@ -8,6 +8,61 @@ export interface Message {
   timestamp: Date;
 }
 
+// Education messages for step-by-step learning
+const EDUCATION_MESSAGES = [
+  {
+    content: (
+      <>Alright partner, before we build your animal registry, let me tell you about a few important things! 🤠</>
+    ),
+  },
+  {
+    content: (
+      <>
+        First up: <span className="text-emerald-400 font-semibold">ERC-721</span>. That&apos;s the fancy name for the
+        standard that defines <span className="text-amber-400 font-semibold">Non-Fungible Tokens</span> - unique items
+        where each one is different!
+        <br />
+        <br />
+        Think of it like our safari animals - every lion, elephant, and giraffe is one-of-a-kind. That&apos;s what makes
+        them non-fungible! 🦁
+      </>
+    ),
+  },
+  {
+    content: (
+      <>
+        Now, when you <span className="text-blue-400 font-semibold">deploy</span> a smart contract, it gets{" "}
+        <span className="text-amber-400 font-semibold">permanently stored on the blockchain</span>.
+        <br />
+        <br />
+        It&apos;s like building a fence on the ranch - once it&apos;s up, it&apos;s there for good! No taking it down.
+        🏗️
+      </>
+    ),
+  },
+  {
+    content: (
+      <>
+        Last thing - the <code className="bg-slate-700 px-1.5 py-0.5 rounded text-purple-400">constructor</code>. This
+        special function <span className="text-amber-400 font-semibold">runs exactly once when you deploy</span> the
+        contract.
+        <br />
+        <br />
+        It&apos;s like the grand opening of your ranch - you set the name, hang the sign, and that&apos;s it! Only
+        happens once. 🎉
+      </>
+    ),
+  },
+  {
+    content: (
+      <>
+        Got all that? Let me give you a quick quiz to make sure you&apos;re ready to build! Don&apos;t worry, I just
+        taught you everything you need. 😉
+      </>
+    ),
+  },
+];
+
 // Quiz questions about ERC-721 and smart contract deployment
 const DEPLOY_QUIZ_QUESTIONS = [
   {
@@ -77,6 +132,7 @@ export function DialogueBox({
 
   // Quiz state
   const [showEducation, setShowEducation] = useState(false);
+  const [educationStep, setEducationStep] = useState(0);
   const [quizActive, setQuizActive] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -86,11 +142,19 @@ export function DialogueBox({
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, showEducation, quizActive, currentQuestionIndex, showExplanation]);
+  }, [messages, showEducation, educationStep, quizActive, currentQuestionIndex, showExplanation]);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Auto-start education when showEditorButton is true
+  useEffect(() => {
+    if (showEditorButton && !quizCompleted) {
+      setShowEducation(true);
+      setEducationStep(0);
+    }
+  }, [showEditorButton, quizCompleted]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,10 +165,6 @@ export function DialogueBox({
   };
 
   // Quiz handlers
-  const handleStartEducation = () => {
-    setShowEducation(true);
-  };
-
   const handleStartQuiz = () => {
     setShowEducation(false);
     setQuizActive(true);
@@ -219,82 +279,34 @@ export function DialogueBox({
             </div>
           )}
 
-          {/* Education UI - Ranger Rick teaches before the quiz */}
+          {/* Education UI - Ranger Rick teaches before the quiz (step by step) */}
           {showEducation && !quizActive && !quizCompleted && (
             <div className="space-y-3">
-              {/* Message 1 */}
-              <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-3 bg-purple-900/50 text-purple-100 border border-purple-500/30">
-                  <p className="text-sm leading-relaxed">
-                    Alright partner, before we build your animal registry, let me tell you about a few important things!
-                    🤠
-                  </p>
+              {/* Show messages up to current education step */}
+              {EDUCATION_MESSAGES.slice(0, educationStep + 1).map((msg, idx) => (
+                <div key={idx} className="flex justify-start">
+                  <div className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-3 bg-purple-900/50 text-purple-100 border border-purple-500/30">
+                    <p className="text-sm leading-relaxed">{msg.content}</p>
+                  </div>
                 </div>
-              </div>
+              ))}
 
-              {/* Message 2 - ERC-721 */}
-              <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-3 bg-purple-900/50 text-purple-100 border border-purple-500/30">
-                  <p className="text-sm leading-relaxed">
-                    First up: <span className="text-emerald-400 font-semibold">ERC-721</span>. That&apos;s the fancy
-                    name for the standard that defines{" "}
-                    <span className="text-amber-400 font-semibold">Non-Fungible Tokens</span> - unique items where each
-                    one is different!
-                  </p>
-                  <p className="text-sm leading-relaxed mt-2">
-                    Think of it like our safari animals - every lion, elephant, and giraffe is one-of-a-kind.
-                    That&apos;s what makes them non-fungible! 🦁
-                  </p>
-                </div>
-              </div>
-
-              {/* Message 3 - Deployment */}
-              <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-3 bg-purple-900/50 text-purple-100 border border-purple-500/30">
-                  <p className="text-sm leading-relaxed">
-                    Now, when you <span className="text-blue-400 font-semibold">deploy</span> a smart contract, it gets{" "}
-                    <span className="text-amber-400 font-semibold">permanently stored on the blockchain</span>.
-                  </p>
-                  <p className="text-sm leading-relaxed mt-2">
-                    It&apos;s like building a fence on the ranch - once it&apos;s up, it&apos;s there for good! No
-                    taking it down. 🏗️
-                  </p>
-                </div>
-              </div>
-
-              {/* Message 4 - Constructor */}
-              <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-3 bg-purple-900/50 text-purple-100 border border-purple-500/30">
-                  <p className="text-sm leading-relaxed">
-                    Last thing - the{" "}
-                    <code className="bg-slate-700 px-1.5 py-0.5 rounded text-purple-400">constructor</code>. This
-                    special function{" "}
-                    <span className="text-amber-400 font-semibold">runs exactly once when you deploy</span> the
-                    contract.
-                  </p>
-                  <p className="text-sm leading-relaxed mt-2">
-                    It&apos;s like the grand opening of your ranch - you set the name, hang the sign, and that&apos;s
-                    it! Only happens once. 🎉
-                  </p>
-                </div>
-              </div>
-
-              {/* Message 5 - Ready check */}
-              <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-3 bg-purple-900/50 text-purple-100 border border-purple-500/30">
-                  <p className="text-sm leading-relaxed">
-                    Got all that? Let me give you a quick quiz to make sure you&apos;re ready to build! Don&apos;t
-                    worry, I just taught you everything you need. 😉
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={handleStartQuiz}
-                className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
-              >
-                I&apos;m Ready! Let&apos;s Go! 🎯
-              </button>
+              {/* Show "Got it!" button for intermediate steps, or "Ready for quiz" on final step */}
+              {educationStep < EDUCATION_MESSAGES.length - 1 ? (
+                <button
+                  onClick={() => setEducationStep(prev => prev + 1)}
+                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
+                >
+                  Got it! 👍
+                </button>
+              ) : (
+                <button
+                  onClick={handleStartQuiz}
+                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
+                >
+                  I&apos;m Ready! Let&apos;s Go! 🎯
+                </button>
+              )}
             </div>
           )}
 
@@ -409,22 +421,13 @@ export function DialogueBox({
 
         {/* Input / Start Learning / Quiz Button */}
         <div className="p-4 border-t border-purple-500/30 bg-slate-900/50">
-          {showEditorButton && !showEducation && !quizActive && !quizCompleted ? (
-            // Show "Learn First" button when editor is needed but learning not started
-            <div className="text-center">
-              <p className="text-sm text-gray-400 mb-3">
-                Before you can open the editor, let Ranger Rick teach you the basics!
-              </p>
-              <button
-                onClick={handleStartEducation}
-                className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
-              >
-                🧑‍🌾 Learn with Ranger Rick
-              </button>
-            </div>
-          ) : showEducation && !quizActive ? (
+          {showEducation && !quizActive ? (
             // Hide input while education is showing
-            <p className="text-xs text-gray-500 text-center">Read the lesson above, then take the quiz!</p>
+            <p className="text-xs text-gray-500 text-center">
+              {educationStep < EDUCATION_MESSAGES.length - 1
+                ? "Read the message above, then click 'Got it!' to continue"
+                : "Ready for the quiz? Click the button above!"}
+            </p>
           ) : quizActive ? (
             // Hide input while quiz is active
             <p className="text-xs text-gray-500 text-center">Complete the quiz to continue</p>

@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useAccount } from "wagmi";
+import { useAccount, useReadContract } from "wagmi";
 import { DialogueBox, type Message } from "~~/components/dialogue/DialogueBox";
 import { CodeEditor, SAFARI_NFT_TEMPLATE } from "~~/components/editor/CodeEditor";
 import type { GameCanvasRef, NPCInteractionEvent } from "~~/components/game/GameCanvas";
 import { AnimalType } from "~~/components/game/scenes/SafariScene";
 import { MintDialog } from "~~/components/mint";
 import { TerminalPanel } from "~~/components/terminal";
-import { TransferDialog } from "~~/components/transfer";
+import { FenceAddressDialog, TransferDialog } from "~~/components/transfer";
 import {
   CHECKPOINTS,
   type CheckpointId,
@@ -55,6 +55,39 @@ interface FriendAddresses {
 const DEFAULT_FRIEND_ADDRESSES: FriendAddresses = {
   friend1: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", // Anvil #1
   friend2: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", // Anvil #2
+};
+
+// Checkpoint order for progress comparison
+const CHECKPOINT_ORDER: CheckpointId[] = [
+  "INTRO",
+  "NFT_VS_FUNGIBLE",
+  "CREATE_NFT",
+  "DEPLOY_NFT",
+  "MINT_FIRST",
+  "VIEW_METADATA",
+  "MINT_MORE",
+  "TRANSFER",
+  "CHECK_OWNER",
+  "COMPLETE",
+];
+
+// Helper to check if user has reached a required checkpoint
+function hasReachedCheckpoint(current: CheckpointId, required: CheckpointId): boolean {
+  return CHECKPOINT_ORDER.indexOf(current) >= CHECKPOINT_ORDER.indexOf(required);
+}
+
+// Hints for each checkpoint telling the user what to do next
+const CHECKPOINT_HINTS: Record<CheckpointId, string> = {
+  INTRO: "Talk to Ranger Rick to begin your adventure",
+  NFT_VS_FUNGIBLE: "Talk to Ranger Rick to learn about tokens",
+  CREATE_NFT: "Click 'Open Contract Editor' to create your registry",
+  DEPLOY_NFT: "Fill in your collection details and click 'Compile & Deploy'",
+  MINT_FIRST: "Walk to the Tokenization Station (barn) and mint your first animal",
+  VIEW_METADATA: "Talk to Ranger Rick about your tokenized animal",
+  MINT_MORE: "Mint more animals at the Tokenization Station",
+  TRANSFER: "Walk to the Transfer Truck and send an animal to a friend",
+  CHECK_OWNER: "Talk to Ranger Rick about ownership verification",
+  COMPLETE: "Congratulations! You've completed all quests!",
 };
 
 interface SavedGameState {
@@ -148,6 +181,28 @@ export default function GamePage() {
 
   // Friend addresses for transfers
   const [friendAddresses, setFriendAddresses] = useState<FriendAddresses>(DEFAULT_FRIEND_ADDRESSES);
+
+  // Read contract name and symbol dynamically
+  const erc721NameAbi = [
+    { type: "function", name: "name", inputs: [], outputs: [{ type: "string" }], stateMutability: "view" },
+  ] as const;
+  const erc721SymbolAbi = [
+    { type: "function", name: "symbol", inputs: [], outputs: [{ type: "string" }], stateMutability: "view" },
+  ] as const;
+
+  const { data: contractName } = useReadContract({
+    address: nftContractAddress as `0x${string}` | undefined,
+    abi: erc721NameAbi,
+    functionName: "name",
+    query: { enabled: !!nftContractAddress },
+  });
+
+  const { data: contractSymbol } = useReadContract({
+    address: nftContractAddress as `0x${string}` | undefined,
+    abi: erc721SymbolAbi,
+    functionName: "symbol",
+    query: { enabled: !!nftContractAddress },
+  });
 
   const checkpoint = getCheckpoint(currentCheckpoint);
   const progress = getCheckpointProgress(currentCheckpoint);
@@ -288,21 +343,58 @@ export default function GamePage() {
   const [isRedeploying, setIsRedeploying] = useState(false);
   const [redeployError, setRedeployError] = useState<string | null>(null);
 
+  // Constructor parameters for redeployment
+  const [nftCollectionName, setNftCollectionName] = useState("Safari Animals");
+  const [nftSymbol, setNftSymbol] = useState("SAFARI");
+
+  // Fence address editing state
+  const [editingFence, setEditingFence] = useState<2 | 3 | null>(null);
+
   // Handle NPC interaction from game
   const handleNPCInteract = useCallback(
     (event: NPCInteractionEvent) => {
       switch (event.npcId) {
         case "truck-1":
+          // Check if user has reached TRANSFER checkpoint
+          if (!hasReachedCheckpoint(currentCheckpoint, "TRANSFER")) {
+            const blockedMsg: Message = {
+              role: "npc",
+              content: `Hold on, explorer! Before you can transfer animals, you need to complete some earlier quests first. ${CHECKPOINT_HINTS[currentCheckpoint]}`,
+              timestamp: new Date(),
+            };
+            setMessages(prev => [...prev, blockedMsg]);
+            setIsDialogueOpen(true);
+            return;
+          }
           // Open transfer dialog
           setIsTransferDialogOpen(true);
           break;
         case "mint-barn":
+          // Check if user has reached MINT_FIRST checkpoint
+          if (!hasReachedCheckpoint(currentCheckpoint, "MINT_FIRST")) {
+            const blockedMsg: Message = {
+              role: "npc",
+              content: `Not so fast, explorer! You need to set up your token registry before you can mint animals. ${CHECKPOINT_HINTS[currentCheckpoint]}`,
+              timestamp: new Date(),
+            };
+            setMessages(prev => [...prev, blockedMsg]);
+            setIsDialogueOpen(true);
+            return;
+          }
           // Open mint dialog
           setIsMintDialogOpen(true);
           break;
         case "monument-1":
           // Open contract info dialog
           setIsContractInfoOpen(true);
+          break;
+        case "fence-2":
+          // Open fence address editor for Friend #1
+          setEditingFence(2);
+          break;
+        case "fence-3":
+          // Open fence address editor for Friend #2
+          setEditingFence(3);
           break;
         case "ranger-1":
         default:
@@ -318,7 +410,7 @@ export default function GamePage() {
           break;
       }
     },
-    [messages.length, checkpoint.npcDialogue],
+    [messages.length, checkpoint.npcDialogue, currentCheckpoint],
   );
 
   // Handle sending messages
@@ -653,8 +745,12 @@ export default function GamePage() {
         };
         setMessages(prev => [...prev, npcMessage]);
 
-        // Advance checkpoint
-        if (currentCheckpoint === "TRANSFER" || currentCheckpoint === "MINT_MORE") {
+        // Advance checkpoint - transfer can advance from VIEW_METADATA, MINT_MORE, or TRANSFER
+        if (
+          currentCheckpoint === "TRANSFER" ||
+          currentCheckpoint === "MINT_MORE" ||
+          currentCheckpoint === "VIEW_METADATA"
+        ) {
           advanceCheckpoint();
         }
       } catch (error) {
@@ -833,10 +929,14 @@ export default function GamePage() {
     setMessages(prev => [...prev, pendingMsg]);
 
     try {
-      // Use the foundry deploy endpoint
+      // Use the foundry deploy endpoint with constructor parameters
       const response = await fetch("/api/foundry-deploy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: nftCollectionName,
+          symbol: nftSymbol,
+        }),
       });
 
       const result = await response.json();
@@ -888,7 +988,7 @@ export default function GamePage() {
     } finally {
       setIsRedeploying(false);
     }
-  }, [contractCode, saveContractCode]);
+  }, [contractCode, saveContractCode, nftCollectionName, nftSymbol]);
 
   // Open contract editor
   const openContractEditor = useCallback(() => {
@@ -994,7 +1094,8 @@ export default function GamePage() {
                 isTransferDialogOpen ||
                 isMintDialogOpen ||
                 isContractInfoOpen ||
-                isContractEditorOpen
+                isContractEditorOpen ||
+                editingFence !== null
               }
             />
           </div>
@@ -1009,6 +1110,15 @@ export default function GamePage() {
               </div>
               <p className="text-sm text-gray-300">{checkpoint.name}</p>
               <p className="text-xs text-gray-500 mt-1">{checkpoint.description}</p>
+            </div>
+
+            {/* Next Step Hint */}
+            <div className="bg-amber-900/40 backdrop-blur rounded-lg px-4 py-3 border border-amber-500/40">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-amber-400">💡</span>
+                <span className="text-sm font-semibold text-amber-200">Next Step</span>
+              </div>
+              <p className="text-sm text-amber-100">{CHECKPOINT_HINTS[currentCheckpoint]}</p>
             </div>
 
             {/* Quest Log */}
@@ -1095,8 +1205,15 @@ export default function GamePage() {
                 )}
                 {foundryDeployError && <p className="text-xs text-red-400">{foundryDeployError}</p>}
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (confirm("Reset all progress? This cannot be undone.")) {
+                      // Reset server-side deployment state first
+                      try {
+                        await fetch("/api/foundry-deploy", { method: "DELETE" });
+                      } catch (e) {
+                        console.warn("Could not reset server state:", e);
+                      }
+                      // Clear client-side state
                       localStorage.removeItem(STORAGE_KEY);
                       window.location.reload();
                     }
@@ -1268,6 +1385,23 @@ export default function GamePage() {
         onAddressesChange={setFriendAddresses}
       />
 
+      {/* Fence Address Dialog */}
+      {editingFence !== null && (
+        <FenceAddressDialog
+          isOpen={true}
+          fenceNumber={editingFence}
+          currentAddress={editingFence === 2 ? friendAddresses.friend1 : friendAddresses.friend2}
+          onSave={address => {
+            if (editingFence === 2) {
+              setFriendAddresses({ ...friendAddresses, friend1: address });
+            } else {
+              setFriendAddresses({ ...friendAddresses, friend2: address });
+            }
+          }}
+          onClose={() => setEditingFence(null)}
+        />
+      )}
+
       {/* Mint Dialog */}
       <MintDialog
         isOpen={isMintDialogOpen}
@@ -1310,10 +1444,10 @@ export default function GamePage() {
                 <h3 className="text-sm font-semibold text-gray-300 mb-2">Registry Info</h3>
                 <div className="space-y-1 text-sm text-gray-400">
                   <div>
-                    Name: <span className="text-white">Safari Animals</span>
+                    Name: <span className="text-white">{contractName || "Loading..."}</span>
                   </div>
                   <div>
-                    Symbol: <span className="text-white">SAFARI</span>
+                    Symbol: <span className="text-white">{contractSymbol || "Loading..."}</span>
                   </div>
                   <div>
                     Tokens Issued: <span className="text-white">{mintedAnimals.length}</span>
@@ -1396,6 +1530,38 @@ export default function GamePage() {
                   <div className="bg-slate-800 rounded-lg p-3">
                     <h4 className="text-xs font-semibold text-gray-400 mb-1">Tokens Minted</h4>
                     <p className="text-white">{mintedAnimals.length}</p>
+                  </div>
+
+                  {/* Constructor Parameters */}
+                  <div className="bg-slate-800 rounded-lg p-3">
+                    <h4 className="text-xs font-semibold text-gray-400 mb-2">Constructor Parameters</h4>
+                    <div className="space-y-2">
+                      <div>
+                        <label className="text-xs text-gray-500 block mb-1">Collection Name</label>
+                        <input
+                          type="text"
+                          value={nftCollectionName}
+                          onChange={e => setNftCollectionName(e.target.value)}
+                          onKeyDown={e => e.stopPropagation()}
+                          onKeyUp={e => e.stopPropagation()}
+                          placeholder="Safari Animals"
+                          className="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-500 block mb-1">Symbol</label>
+                        <input
+                          type="text"
+                          value={nftSymbol}
+                          onChange={e => setNftSymbol(e.target.value.toUpperCase())}
+                          onKeyDown={e => e.stopPropagation()}
+                          onKeyUp={e => e.stopPropagation()}
+                          placeholder="SAFARI"
+                          maxLength={10}
+                          className="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 uppercase"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   <div className="bg-amber-900/30 border border-amber-500/30 rounded-lg p-3">

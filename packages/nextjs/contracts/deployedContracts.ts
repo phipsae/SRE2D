@@ -7,11 +7,22 @@ import { GenericContractsDeclaration } from "~~/utils/scaffold-eth/contract";
 const deployedContracts = {
   31337: {
     SafariNFT: {
-      address: "0x9a9f2ccfde556a7e9ff0848998aa4a0cfd8863ae",
+      address: "0x0c8e79f3534b00d9a3d4a856b665bf4ebc22f2ba",
       abi: [
         {
           type: "constructor",
-          inputs: [],
+          inputs: [
+            {
+              name: "name",
+              type: "string",
+              internalType: "string",
+            },
+            {
+              name: "symbol",
+              type: "string",
+              internalType: "string",
+            },
+          ],
           stateMutability: "nonpayable",
         },
         {
@@ -31,7 +42,7 @@ const deployedContracts = {
               internalType: "enum SafariNFT.AnimalType",
             },
             {
-              name: "tokenizedBlock",
+              name: "birthBlock",
               type: "uint256",
               internalType: "uint256",
             },
@@ -102,7 +113,7 @@ const deployedContracts = {
                   internalType: "enum SafariNFT.AnimalType",
                 },
                 {
-                  name: "tokenizedBlock",
+                  name: "birthBlock",
                   type: "uint256",
                   internalType: "uint256",
                 },
@@ -118,19 +129,19 @@ const deployedContracts = {
         },
         {
           type: "function",
-          name: "getAnimalCount",
+          name: "getAnimalTypeName",
           inputs: [
             {
-              name: "owner",
-              type: "address",
-              internalType: "address",
+              name: "tokenId",
+              type: "uint256",
+              internalType: "uint256",
             },
           ],
           outputs: [
             {
               name: "",
-              type: "uint256",
-              internalType: "uint256",
+              type: "string",
+              internalType: "string",
             },
           ],
           stateMutability: "view",
@@ -209,6 +220,25 @@ const deployedContracts = {
         },
         {
           type: "function",
+          name: "mintRandom",
+          inputs: [
+            {
+              name: "to",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          outputs: [
+            {
+              name: "",
+              type: "uint256",
+              internalType: "uint256",
+            },
+          ],
+          stateMutability: "nonpayable",
+        },
+        {
+          type: "function",
           name: "name",
           inputs: [],
           outputs: [
@@ -216,6 +246,19 @@ const deployedContracts = {
               name: "",
               type: "string",
               internalType: "string",
+            },
+          ],
+          stateMutability: "view",
+        },
+        {
+          type: "function",
+          name: "owner",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
             },
           ],
           stateMutability: "view",
@@ -440,10 +483,10 @@ const deployedContracts = {
         },
         {
           type: "event",
-          name: "AnimalTokenized",
+          name: "AnimalMinted",
           inputs: [
             {
-              name: "owner",
+              name: "to",
               type: "address",
               indexed: true,
               internalType: "address",
@@ -451,7 +494,7 @@ const deployedContracts = {
             {
               name: "tokenId",
               type: "uint256",
-              indexed: false,
+              indexed: true,
               internalType: "uint256",
             },
             {
@@ -459,6 +502,37 @@ const deployedContracts = {
               type: "uint8",
               indexed: false,
               internalType: "enum SafariNFT.AnimalType",
+            },
+            {
+              name: "nickname",
+              type: "string",
+              indexed: false,
+              internalType: "string",
+            },
+          ],
+          anonymous: false,
+        },
+        {
+          type: "event",
+          name: "AnimalTransferred",
+          inputs: [
+            {
+              name: "from",
+              type: "address",
+              indexed: true,
+              internalType: "address",
+            },
+            {
+              name: "to",
+              type: "address",
+              indexed: true,
+              internalType: "address",
+            },
+            {
+              name: "tokenId",
+              type: "uint256",
+              indexed: true,
+              internalType: "uint256",
             },
           ],
           anonymous: false,

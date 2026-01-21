@@ -5,7 +5,7 @@ import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Enumerable.sol";
 
 /**
- * @title asdasd
+ * @title safari
  * @dev A token registry for tokenizing safari animals!
  * Each animal becomes a unique token with its own tokenId.
  * Ownership is tracked and verifiable on-chain.
@@ -30,7 +30,7 @@ contract SafariNFT is ERC721Enumerable {
     // Events for tracking tokenization and ownership changes
     event AnimalTokenized(address indexed owner, uint256 tokenId, AnimalType animalType);
 
-    constructor() ERC721("asdasd", "asdad") {}
+    constructor() ERC721("safari", "SAF") {}
 
     /**
      * @dev Tokenize a new animal - creates a blockchain record of ownership

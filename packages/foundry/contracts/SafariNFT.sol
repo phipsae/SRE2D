@@ -7,7 +7,7 @@ import "@openzeppelin/contracts/utils/Strings.sol";
 import "@openzeppelin/contracts/utils/Base64.sol";
 
 /**
- * @title SafariNFT
+ * @title SafariNFT!!!
  * @dev An ERC-721 NFT contract for the SpeedRun Ethereum Tokenization Challenge
  * Each token represents a unique safari animal with on-chain SVG artwork
  */

@@ -34,7 +34,7 @@ export class SafariScene extends Phaser.Scene {
   };
   private interactKey!: Phaser.Input.Keyboard.Key;
   private canInteract: boolean = false;
-  private currentInteractTarget: "ranger" | "truck" | "mint-barn" | "monument" | null = null;
+  private currentInteractTarget: "ranger" | "truck" | "mint-barn" | "monument" | "fence-2" | "fence-3" | null = null;
   private interactPrompt!: Phaser.GameObjects.Text;
   private playerSpeed: number = 200;
 
@@ -68,6 +68,7 @@ export class SafariScene extends Phaser.Scene {
 
   // Animals in scene
   private animals: Map<number, Phaser.GameObjects.Sprite> = new Map();
+  private animalLabels: Map<number, Phaser.GameObjects.Text> = new Map();
 
   // Truck initial position (for animation)
   private truckInitialX: number = 0;
@@ -1138,6 +1139,9 @@ export class SafariScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    // Store the label for later reference (e.g., during transfers)
+    this.animalLabels.set(data.tokenId, label);
+
     // Keep label following animal
     this.tweens.add({
       targets: label,
@@ -1180,6 +1184,9 @@ export class SafariScene extends Phaser.Scene {
         return;
       }
 
+      // Get the animal's label
+      const animalLabel = this.animalLabels.get(tokenId);
+
       // Fence center positions
       const fenceCenters: Record<number, { x: number; y: number }> = {
         1: { x: 130, y: 300 }, // Your wallet (left)
@@ -1192,8 +1199,9 @@ export class SafariScene extends Phaser.Scene {
       const destinationOffsetX = Phaser.Math.Between(-40, 40);
       const destinationOffsetY = Phaser.Math.Between(-25, 25);
 
-      // Stop current tweens on animal and truck
+      // Stop current tweens on animal, label, and truck
       this.tweens.killTweensOf(animal);
+      if (animalLabel) this.tweens.killTweensOf(animalLabel);
       this.tweens.killTweensOf(this.truck);
       this.tweens.killTweensOf(this.truckLabel);
 
@@ -1215,8 +1223,9 @@ export class SafariScene extends Phaser.Scene {
 
       // Step 2: "Pick up" the animal (hide it and show on truck)
       const step2_pickupAnimal = () => {
-        // Hide the animal
+        // Hide the animal and its label
         animal.setVisible(false);
+        if (animalLabel) animalLabel.setVisible(false);
 
         // Small bounce effect to indicate pickup
         this.tweens.add({
@@ -1253,6 +1262,18 @@ export class SafariScene extends Phaser.Scene {
         // Position animal at destination with offset
         animal.setPosition(toCenter.x + destinationOffsetX, toCenter.y + destinationOffsetY);
         animal.setVisible(true);
+
+        // Position and show the label at the new location
+        if (animalLabel) {
+          animalLabel.setPosition(toCenter.x + destinationOffsetX, toCenter.y + destinationOffsetY - 25);
+          animalLabel.setVisible(true);
+          animalLabel.setAlpha(0);
+          this.tweens.add({
+            targets: animalLabel,
+            alpha: 1,
+            duration: 300,
+          });
+        }
 
         // Small bounce effect to indicate dropoff
         this.tweens.add({
@@ -1409,6 +1430,15 @@ export class SafariScene extends Phaser.Scene {
       ? Phaser.Math.Distance.Between(this.player.x, this.player.y, this.truck.x, this.truck.y)
       : Infinity;
 
+    // Check distances to friend fences (always available after deploy)
+    const distanceToFence2 = this.campusDeployed
+      ? Phaser.Math.Distance.Between(this.player.x, this.player.y, this.fence2Area.x, this.fence2Area.y)
+      : Infinity;
+
+    const distanceToFence3 = this.campusDeployed
+      ? Phaser.Math.Distance.Between(this.player.x, this.player.y, this.fence3Area.x, this.fence3Area.y)
+      : Infinity;
+
     // Check distance to construction sign (only when NOT deployed)
     const distanceToConstruction = !this.campusDeployed
       ? Phaser.Math.Distance.Between(this.player.x, this.player.y, this.constructionSign.x, this.constructionSign.y)
@@ -1419,11 +1449,13 @@ export class SafariScene extends Phaser.Scene {
     const monumentInRange = distanceToMonument < 70;
     const mintBarnInRange = distanceToMintBarn < 80;
     const truckInRange = distanceToTruck < 80;
+    const fence2InRange = distanceToFence2 < 80;
+    const fence3InRange = distanceToFence3 < 80;
     const constructionInRange = distanceToConstruction < 80;
 
     // Find the closest interactable
     interface InteractTarget {
-      target: "ranger" | "truck" | "mint-barn" | "monument";
+      target: "ranger" | "truck" | "mint-barn" | "monument" | "fence-2" | "fence-3";
       distance: number;
       prompt: string;
       x: number;
@@ -1468,6 +1500,24 @@ export class SafariScene extends Phaser.Scene {
         y: this.truck.y - 50,
       });
     }
+    if (fence2InRange) {
+      targets.push({
+        target: "fence-2",
+        distance: distanceToFence2,
+        prompt: "Press E to set address",
+        x: this.fence2Area.x,
+        y: this.fence2Area.y - 60,
+      });
+    }
+    if (fence3InRange) {
+      targets.push({
+        target: "fence-3",
+        distance: distanceToFence3,
+        prompt: "Press E to set address",
+        x: this.fence3Area.x,
+        y: this.fence3Area.y - 60,
+      });
+    }
 
     // Handle construction sign separately (just shows a message, no real interaction)
     if (constructionInRange && targets.length === 0) {
@@ -1502,6 +1552,41 @@ export class SafariScene extends Phaser.Scene {
 
   private triggerNPCInteraction() {
     if (!this.onNPCInteract || !this.currentInteractTarget) return;
+
+    // Handle fence interactions (rectangles, not sprites)
+    if (this.currentInteractTarget === "fence-2") {
+      this.onNPCInteract({
+        npcId: "fence-2",
+        npcName: "Friend #1 Fence",
+        position: { x: this.fence2Area.x, y: this.fence2Area.y },
+      });
+      // Visual feedback on fence label
+      this.tweens.add({
+        targets: this.fence2Label,
+        scaleX: 1.2,
+        scaleY: 1.2,
+        duration: 100,
+        yoyo: true,
+      });
+      return;
+    }
+
+    if (this.currentInteractTarget === "fence-3") {
+      this.onNPCInteract({
+        npcId: "fence-3",
+        npcName: "Friend #2 Fence",
+        position: { x: this.fence3Area.x, y: this.fence3Area.y },
+      });
+      // Visual feedback on fence label
+      this.tweens.add({
+        targets: this.fence3Label,
+        scaleX: 1.2,
+        scaleY: 1.2,
+        duration: 100,
+        yoyo: true,
+      });
+      return;
+    }
 
     let npcSprite: Phaser.GameObjects.Sprite;
 

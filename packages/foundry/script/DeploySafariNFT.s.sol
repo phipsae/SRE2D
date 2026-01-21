@@ -10,9 +10,12 @@ import { SafariNFT } from "../contracts/SafariNFT.sol";
  */
 contract DeploySafariNFT is ScaffoldETHDeploy {
     function run() external ScaffoldEthDeployerRunner {
-        // Deploy SafariNFT with default name and symbol
-        // These can be customized by the player in the guided quest
-        SafariNFT safariNFT = new SafariNFT("Safari Animals", "SAFARI");
+        // Read name and symbol from environment variables, with defaults
+        // These can be customized by the player in the guided quest via the UI
+        string memory name = vm.envOr("SAFARI_NFT_NAME", string("Safari Animals"));
+        string memory symbol = vm.envOr("SAFARI_NFT_SYMBOL", string("SAFARI"));
+        
+        SafariNFT safariNFT = new SafariNFT(name, symbol);
         
         console.logString(
             string.concat("SafariNFT deployed at: ", vm.toString(address(safariNFT)))
