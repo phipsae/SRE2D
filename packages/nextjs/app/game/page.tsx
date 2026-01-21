@@ -493,6 +493,7 @@ export default function GamePage() {
           body: JSON.stringify({
             code,
             contractName: "SafariNFT",
+            constructorArgs: [values.collectionName, values.collectionSymbol],
           }),
         });
 

@@ -13,7 +13,7 @@ const execAsync = promisify(exec);
 // Path to foundry package
 const FOUNDRY_PATH = path.resolve(process.cwd(), "../foundry");
 const CONTRACTS_PATH = path.join(FOUNDRY_PATH, "contracts");
-const USER_CONTRACT_NAME = "UserSafariNFT.sol";
+const USER_CONTRACT_NAME = "SafariNFT.sol";
 
 // Path to deployedContracts.ts in nextjs package
 const DEPLOYED_CONTRACTS_PATH = path.resolve(process.cwd(), "contracts/deployedContracts.ts");
@@ -62,7 +62,7 @@ async function runWithFoundry(command: string, cwd: string, timeout = 60000) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { code, contractName = "SafariNFT" } = await request.json();
+    const { code, contractName = "SafariNFT", constructorArgs = [] } = await request.json();
 
     if (!code) {
       return NextResponse.json({ success: false, error: "No contract code provided" }, { status: 400 });
@@ -138,11 +138,12 @@ export async function POST(request: NextRequest) {
         transport: http(ANVIL_RPC_URL),
       });
 
-      // Deploy the contract
+      // Deploy the contract with constructor arguments
       const hash = await walletClient.deployContract({
         abi,
         bytecode,
         account,
+        args: constructorArgs,
       });
 
       console.log("Deploy tx hash:", hash);
