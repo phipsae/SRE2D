@@ -121,3 +121,23 @@
 .link:hover {
   opacity: 80%;
 }
+
+/* Ensure RainbowKit dropdowns appear above other elements */
+[data-rk],
+[data-rk-portal] {
+  z-index: 9999 !important;
+}
+
+div[role="dialog"],
+div[data-radix-popper-content-wrapper] {
+  z-index: 9999 !important;
+}
+
+/* Fix RainbowKit dropdown clipping */
+.navbar {
+  overflow: visible !important;
+}
+
+[class*="iekbcc"] {
+  z-index: 9999 !important;
+}

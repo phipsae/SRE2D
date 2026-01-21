@@ -1,80 +1,168 @@
-# 🏗 Scaffold-ETH 2
+# 🦁 Safari NFT Ranch - Tokenization Challenge
 
-<h4 align="center">
-  <a href="https://docs.scaffoldeth.io">Documentation</a> |
-  <a href="https://scaffoldeth.io">Website</a>
-</h4>
+A gamified learning experience for the [SpeedRun Ethereum](https://speedrunethereum.com) **Tokenization Challenge**. Learn about ERC-721 NFTs by collecting unique safari animals and transferring them between fences (wallets)!
 
-🧪 An open-source, up-to-date toolkit for building decentralized applications (dapps) on the Ethereum blockchain. It's designed to make it easier for developers to create and deploy smart contracts and build user interfaces that interact with those contracts.
+## What You'll Learn
 
-⚙️ Built using NextJS, RainbowKit, Foundry, Wagmi, Viem, and Typescript.
+- **Non-Fungible Tokens (NFTs)**: Each animal is unique, unlike identical coins
+- **tokenId**: Every animal has a unique ID tag (#1, #2, #3...)
+- **ownerOf()**: Query which fence (wallet) owns a specific animal
+- **balanceOf()**: Count how many animals are in each fence
+- **Minting**: Create new unique animals
+- **Transfers**: Move specific animals between fences using their tokenId
 
-- ✅ **Contract Hot Reload**: Your frontend auto-adapts to your smart contract as you edit it.
-- 🪝 **[Custom hooks](https://docs.scaffoldeth.io/hooks/)**: Collection of React hooks wrapper around [wagmi](https://wagmi.sh/) to simplify interactions with smart contracts with typescript autocompletion.
-- 🧱 [**Components**](https://docs.scaffoldeth.io/components/): Collection of common web3 components to quickly build your frontend.
-- 🔥 **Burner Wallet & Local Faucet**: Quickly test your application with a burner wallet and local faucet.
-- 🔐 **Integration with Wallet Providers**: Connect to different wallet providers and interact with the Ethereum network.
+## Features
 
-![Debug Contracts tab](https://github.com/scaffold-eth/scaffold-eth-2/assets/55535804/b237af0c-5027-4849-a5c1-2e31495cccb1)
+- **🧑‍🌾 Safari Ranger NPC** - Chat with Ranger Rick who teaches you about NFTs using safari metaphors
+- **📝 Fill-in-the-Blanks Editor** - Learn Solidity by completing ERC-721 code templates
+- **🎮 2D Safari Ranch** - Watch animals appear in fences when you mint them
+- **🔄 Transfer Animations** - See animals walk between fences when you transfer
+- **✅ On-Chain Checkpoints** - Progress is validated on the actual blockchain
+- **🔗 Full Web3 Integration** - Deploy real NFT contracts to a local testnet
 
-## Requirements
+## Tech Stack
 
-Before you begin, you need to install the following tools:
+| Layer | Technology |
+|-------|------------|
+| Game Engine | Phaser.js |
+| UI Framework | Next.js 15 + React + Tailwind CSS |
+| Code Editor | Monaco Editor |
+| LLM | OpenAI API (optional, has offline fallback) |
+| Blockchain | Foundry (Anvil) + wagmi/viem |
+| Contracts | Scaffold-ETH 2 + OpenZeppelin |
 
-- [Node (>= v20.18.3)](https://nodejs.org/en/download/)
-- Yarn ([v1](https://classic.yarnpkg.com/en/docs/install/) or [v2+](https://yarnpkg.com/getting-started/install))
-- [Git](https://git-scm.com/downloads)
+## Quick Start
 
-## Quickstart
+### 1. Start the local blockchain
 
-To get started with Scaffold-ETH 2, follow the steps below:
-
-1. Install dependencies if it was skipped in CLI:
-
-```
-cd my-dapp-example
-yarn install
-```
-
-2. Run a local network in the first terminal:
-
-```
+```bash
 yarn chain
 ```
 
-This command starts a local Ethereum network using Foundry. The network runs on your local machine and can be used for testing and development. You can customize the network configuration in `packages/foundry/foundry.toml`.
+This starts Anvil (local Ethereum node) at `http://localhost:8545`.
 
-3. On a second terminal, deploy the test contract:
+### 2. Deploy the contracts
 
-```
+In a new terminal:
+
+```bash
 yarn deploy
 ```
 
-This command deploys a test smart contract to the local network. The contract is located in `packages/foundry/contracts` and can be modified to suit your needs. The `yarn deploy` command uses the deploy script located in `packages/foundry/script` to deploy the contract to the network. You can also customize the deploy script.
+This deploys:
+- `SafariNFT.sol` - An ERC-721 NFT collection for safari animals
 
-4. On a third terminal, start your NextJS app:
+### 3. Start the frontend
 
-```
+In a new terminal:
+
+```bash
 yarn start
 ```
 
-Visit your app on: `http://localhost:3000`. You can interact with your smart contract using the `Debug Contracts` page. You can tweak the app config in `packages/nextjs/scaffold.config.ts`.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-Run smart contract test with `yarn foundry:test`
+### 4. Play the game!
 
-- Edit your smart contracts in `packages/foundry/contracts`
-- Edit your frontend homepage at `packages/nextjs/app/page.tsx`. For guidance on [routing](https://nextjs.org/docs/app/building-your-application/routing/defining-routes) and configuring [pages/layouts](https://nextjs.org/docs/app/building-your-application/routing/pages-and-layouts) checkout the Next.js documentation.
-- Edit your deployment scripts in `packages/foundry/script`
+1. Connect your wallet (use one of the Anvil test accounts)
+2. Click **"Start Adventure"** to enter the game
+3. Walk to Ranger Rick (WASD keys) and press **E** to interact
+4. Follow the quest to create and collect your own NFT animals!
 
+## Game Flow
 
-## Documentation
+```
+🌿 Welcome to Safari
+    ↓
+📚 Learn NFTs vs Fungible Tokens
+    ↓
+📜 Create Your Collection (ERC-721 contract)
+    ↓
+🚀 Deploy NFT Contract
+    ↓
+🦬 Mint Your First Animal (tokenId #1)
+    ↓
+🏷️ View Metadata (species, birth block, traits)
+    ↓
+🦓🐘 Mint More Animals (#2, #3...)
+    ↓
+🔄 Transfer Animal to Friend's Fence
+    ↓
+✅ Verify with ownerOf()
+    ↓
+🏆 Safari Master!
+```
 
-Visit our [docs](https://docs.scaffoldeth.io) to learn how to start building with Scaffold-ETH 2.
+## Safari Animals
 
-To know more about its features, check out our [website](https://scaffoldeth.io).
+| Animal | Type ID | Emoji |
+|--------|---------|-------|
+| Buffalo | 0 | 🦬 |
+| Zebra | 1 | 🦓 |
+| Elephant | 2 | 🐘 |
+| Lion | 3 | 🦁 |
+| Giraffe | 4 | 🦒 |
 
-## Contributing to Scaffold-ETH 2
+## NFT Concepts via Safari Metaphors
 
-We welcome contributions to Scaffold-ETH 2!
+| NFT Concept | Safari Metaphor |
+|-------------|-----------------|
+| `tokenId` | Each animal's unique ID tag |
+| `ownerOf(tokenId)` | "Which fence is this animal in?" |
+| `balanceOf(address)` | "How many animals are in this fence?" |
+| `transferFrom` | Moving an animal between fences |
+| `mint` | A new animal is born |
+| `tokenURI` / metadata | Animal's species, traits, rarity |
 
-Please see [CONTRIBUTING.MD](https://github.com/scaffold-eth/scaffold-eth-2/blob/main/CONTRIBUTING.md) for more information and guidelines for contributing to Scaffold-ETH 2.
+## Optional: Enable AI-Powered Ranger
+
+For smarter, context-aware Ranger responses:
+
+1. Get an OpenAI API key from [platform.openai.com](https://platform.openai.com)
+2. In the game, click "⚙️ Set API Key" in the header
+3. Paste your API key (it's stored locally, never sent to our servers)
+
+Without an API key, the Ranger uses pre-scripted responses that still guide you through the challenge.
+
+## Project Structure
+
+```
+packages/
+├── nextjs/                    # Frontend app
+│   ├── app/
+│   │   ├── page.tsx          # Landing page
+│   │   └── game/page.tsx     # Main game page
+│   ├── components/
+│   │   ├── game/             # Phaser.js game components
+│   │   │   └── scenes/
+│   │   │       └── SafariScene.ts  # Safari ranch scene
+│   │   ├── dialogue/         # NPC dialogue UI
+│   │   └── editor/           # Monaco code editor
+│   └── lib/
+│       ├── llm/              # OpenAI integration
+│       ├── challenges/       # Challenge definitions
+│       └── checkpoints/      # Validation logic
+└── foundry/                  # Smart contracts
+    └── contracts/
+        └── SafariNFT.sol     # ERC-721 NFT contract
+```
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `yarn chain` | Start local Anvil blockchain |
+| `yarn deploy` | Deploy contracts to local chain |
+| `yarn start` | Start Next.js development server |
+| `yarn compile` | Compile Solidity contracts |
+| `yarn test` | Run contract tests |
+
+## Credits
+
+- Built with [Scaffold-ETH 2](https://scaffoldeth.io/)
+- Based on the [SpeedRun Ethereum](https://speedrunethereum.com) Tokenization Challenge
+- Game engine: [Phaser.js](https://phaser.io/)
+
+## License
+
+MIT
